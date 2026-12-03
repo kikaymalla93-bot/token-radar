@@ -4,11 +4,240 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Token Radar — pre-token protocols ranked by implied value</title>
-<link rel="stylesheet" href="radar.css">
+<style>
+  :root {
+    --bg: #0b0f0e;
+    --panel: #111715;
+    --panel-2: #161d1a;
+    --line: #243129;
+    --text: #e9f1ec;
+    --muted: #9db3a5;
+    --faint: #6f8276;
+    --accent: #34d399;
+    --accent-dim: #1d5c44;
+    --up: #4ade80;
+    --down: #f87171;
+    --chip: #1c2620;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 28px 0;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  .brand { letter-spacing: 0.22em; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .brand .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 9px;
+    box-shadow: 0 0 10px var(--accent);
+  }
+  .meta { font-size: 13px; color: var(--faint); }
+  main { max-width: 1280px; margin: 0 auto; padding: 8px 28px 48px; }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 48px;
+    padding: 26px 0 30px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 14px; font-weight: 700; }
+  .lede { color: var(--muted); margin: 0; max-width: 640px; }
+  .stats { margin: 0; display: grid; gap: 10px; align-content: start; }
+  .stats div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 8px;
+  }
+  .stats dt { color: var(--muted); font-size: 14px; }
+  .stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .filters {
+    display: flex;
+    align-items: end;
+    gap: 14px;
+    padding: 22px 0 12px;
+    flex-wrap: wrap;
+  }
+  .filters label { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .filters input, .filters select {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 14px;
+    min-width: 200px;
+  }
+  .filters input:focus, .filters select:focus { outline: 2px solid var(--accent-dim); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    background: var(--panel);
+    color: var(--muted);
+    border: 0;
+    padding: 9px 16px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .seg button.on { background: var(--accent); color: #06281c; font-weight: 700; }
+  .count { margin-left: auto; color: var(--faint); font-size: 13px; }
+  .caption {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    background: var(--panel);
+    margin: 6px 0 0;
+    padding: 12px;
+  }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); }
+  th, td { padding: 13px 16px; text-align: left; vertical-align: middle; }
+  thead th {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+    user-select: none;
+  }
+  th.sortable { cursor: pointer; }
+  th.sortable:hover { color: var(--text); }
+  tbody tr { border-bottom: 1px solid var(--line); cursor: pointer; }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody tr:hover { background: var(--panel-2); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .name { font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .bar { display: inline-block; width: 110px; height: 6px; background: #223029; border-radius: 3px; vertical-align: middle; margin-right: 10px; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .token { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .token i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
+  .token.live i { background: #fbbf24; }
+  .empty { text-align: center; color: var(--muted); padding: 28px; }
+  .note { color: var(--faint); font-size: 13px; max-width: 860px; }
+  .detail {
+    position: fixed;
+    top: 0; right: 0; bottom: 0;
+    width: min(430px, 94vw);
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    overflow-y: auto;
+    padding: 22px 26px 40px;
+    z-index: 10;
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+  }
+  .detail-head { display: flex; justify-content: space-between; align-items: center; }
+  .detail-head span { color: var(--muted); font-size: 12px; letter-spacing: 0.14em; }
+  .detail-head button {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent-dim);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .detail h2 { font-size: 24px; margin: 14px 0 4px; }
+  .d-sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .detail h3 { font-size: 16px; margin: 26px 0 10px; border-top: 1px solid var(--line); padding-top: 18px; }
+  .facts { margin: 0; display: grid; gap: 9px; }
+  .facts div { display: flex; justify-content: space-between; gap: 16px; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .d-note { color: var(--muted); font-size: 13px; }
+  .steps { margin: 0; padding-left: 22px; display: grid; gap: 16px; }
+  .steps li::marker { color: var(--muted); font-weight: 600; }
+  .steps p { margin: 0 0 4px; }
+  .steps .cost { color: var(--faint); font-size: 13px; margin: 0; }
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; gap: 20px; }
+    h1 { font-size: 26px; }
+    .count { margin-left: 0; }
+  }
+</style>
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>TOKEN&nbsp;RADAR</div>
+  <div class="meta" id="meta">Snapshot — · DeFiLlama protocol index · radar-2 model</div>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1>40 watchlist protocols, ranked by implied value</h1>
+      <p class="lede">The watchlist is the floor: every protocol with at least $50M of TVL and no token on record. The early radar adds 143 pre-token protocols below that floor. Implied value is a model fitted from the market, not a promise.</p>
+    </div>
+    <dl class="stats">
+      <div><dt>Watchlist covered</dt><dd id="stat-watchlist">40 / 40</dd></div>
+      <div><dt>Pre-token rows scored</dt><dd id="stat-rows">183</dd></div>
+      <div><dt>Early rows below the floor</dt><dd id="stat-early">143</dd></div>
+      <div><dt>Live-token protocols set aside</dt><dd id="stat-live">—</dd></div>
+    </dl>
+  </section>
+  <section class="filters">
+    <label>Search
+      <input id="q" type="search" placeholder="Search name, category or chain" autocomplete="off">
+    </label>
+    <label>Category
+      <select id="cat"><option value="">All categories</option></select>
+    </label>
+    <label>Chain
+      <select id="chain"><option value="">All chains</option></select>
+    </label>
+    <div class="seg" role="group" aria-label="Token status">
+      <button id="tab-pre" class="on" type="button">Pre-token</button>
+      <button id="tab-live" type="button">Live token</button>
+    </div>
+    <span class="count" id="count">183 rows shown</span>
+  </section>
+  <p class="caption" id="caption">Pre-token protocols, strongest implied value first. Select a row for its model and farm plan.</p>
+  <div class="tablewrap">
+    <table id="board">
+      <thead><tr>
+        <th class="sortable" data-sort="rank">Rank</th>
+        <th class="sortable" data-sort="name">Protocol</th>
+        <th class="sortable num" data-sort="tvl_usd">TVL</th>
+        <th class="sortable num" data-sort="change_7d">7d</th>
+        <th class="sortable num" data-sort="age_days">Age</th>
+        <th class="sortable num" data-sort="implied_value_usd">Implied value</th>
+        <th>Token</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p class="note">Implied value is this entry's own estimate from the snapshot's figures — TVL, seven-day growth, age with no token and chain breadth — never a promise that a token launches or what it will be worth. A protocol is listed as recording no token when its DefiLlama record carries none; that record is not proof it has none.</p>
+</main>
+<aside id="detail" class="detail" hidden>
+  <div class="detail-head"><span id="d-rank">RANK 1 OF 183</span><button id="d-close" type="button">Close</button></div>
+  <h2 id="d-name"></h2>
+  <p class="d-sub" id="d-sub"></p>
+  <h3>Implied value</h3>
+  <dl class="facts" id="d-facts"></dl>
+  <p class="d-note" id="d-note"></p>
+  <h3 id="d-steps-title">Farm plan</h3>
+  <ol class="steps" id="d-steps"></ol>
+</aside>
 <script src="../data.js"></script>
 <script src="radar.js"></script>
 </body>
